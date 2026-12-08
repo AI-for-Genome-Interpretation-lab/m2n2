@@ -10,6 +10,7 @@ import torch
 import torch.nn.functional as F
 
 from pyreml import MixedModel, Random, Residual
+from pyreml.Latent import Latent
 from .Embedding import Embedding
 from .RandomNN import RandomNN
 
@@ -37,6 +38,7 @@ class MixedModelNN(MixedModel):
         random: list[RandomNN | Random],
         fixed: str = "1",
         residual: Residual | None = None,
+        categorical: str | list[str] | None = None,
     ):
         data = data.reset_index(drop=True)
         responses = [response] if isinstance(response, str) else list(response)
@@ -62,7 +64,7 @@ class MixedModelNN(MixedModel):
         for term in randoms:
             keep &= data[[term.unit] if isinstance(term.unit, str) else list(term.unit)].notna().all(axis=1)
 
-        pm = MixedModel.from_dataframe(data[keep], responses, fixed=fixed, random=randoms, residual=residual, device=str(device))
+        pm = MixedModel.from_dataframe(data[keep], responses, categorical=categorical, fixed=fixed, random=randoms, residual=residual, device=str(device))
         masks = [data.loc[keep, r].notna().to_numpy() for r in responses]  # observed rows of each response
         if pm.n != sum(m.sum() for m in masks):
             raise ValueError(f"pyreml kept {pm.n} observations, {sum(m.sum() for m in masks)} expected")
@@ -106,6 +108,12 @@ class MixedModelNN(MixedModel):
         self.residual = residual
         self.embedding = embedding
         self.pyreml = pm  # shares the Random terms, the residual and their variances
+        # latent model of the categorical responses, as from_dataframe sets it
+        self.categorical, self.categorical_base = pm.categorical, pm.categorical_base
+        self.X_L, self.latent_terms = pm.X_L, pm.latent_terms
+        self.separated, self.separated_obs = pm.separated, pm.separated_obs
+        self.tau = None
+        self.latent = Latent(self)
         # the design of the Random terms is fixed: their dense incidence on the observations,
         # block diagonal over the responses, as in pyreml
         self.Z_random = {
@@ -161,12 +169,15 @@ class MixedModelNN(MixedModel):
         patience: int | None = 50,
         verbose: bool = True,
         full_REML: bool = True,
+        laplace: bool = True,
         lr_beta: float = 1e-3,
         lr_var: float = 1e-3,
         scheduler: Callable | None = None,
     ):
         """
         full_REML: initialization by pyreml and REML polish; False skips both, for datasets too large for them.
+        laplace: with categorical responses, polish by the Laplace approximation, else by the DL conversion
+        (see pyreml). The networks are trained on the Gaussian REML either way. Laplace requires full_REML.
         batch_size: individuals per minibatch, with all their responses, None = full batch; the incomplete
         last batch is dropped.
         validation: fraction of the labelled individuals held out (None or 0 = none) to score each epoch by
@@ -179,10 +190,13 @@ class MixedModelNN(MixedModel):
         their Embedding. Optimizers and schedulers are created anew at each fit; the schedulers step once
         per epoch, ReduceLROnPlateau on the validation score, or on the loss without validation.
         """
+        if laplace and not full_REML and self.categorical:
+            raise ValueError("laplace = True requires full_REML = True; use laplace = False (DL) with full_REML = False")
+
         # initialization: beta and the variances of the Random terms and of the residual by pyreml,
         # without the RandomNN terms (full_REML), or by OLS and their pyreml initial values
         if full_REML:
-            self.pyreml.fit(verbose=False)
+            self.pyreml.fit(laplace=False, verbose=False)
             self.beta.data.copy_(self.pyreml.beta.data)
         else:
             self.OLS(terminate=False)
@@ -314,15 +328,23 @@ class MixedModelNN(MixedModel):
             self._Z = self.design()
             embedded = {name: F.normalize(emb.network(), dim=1).to(self.dtype) for name, emb in self.embedding.items()}
 
-        if full_REML:
-            self.REML()
+        self.latent.laplace = laplace
+        if laplace and self.categorical:
+            self.Laplace()
+            self.marginal()
+            self.Newton(terminate=True, location=False)
+        else:
+            if full_REML:
+                self.REML()
+            self.HMME()
+            if self.categorical:
+                self.DL()
         self.convergence = self.opti_REML.converged if full_REML else None
-        self.HMME()
 
         for term in self.random:
             term.format_variance()
         self.residual.format_variance()
-        for term in self.random:
+        for term in {*self.random, *self.latent.random}:  # the same terms, but with DL
             if isinstance(term, RandomNN):
                 term.summarize(embedded[term.embedding])
 
