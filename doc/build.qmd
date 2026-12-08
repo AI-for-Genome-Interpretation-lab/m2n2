@@ -33,6 +33,7 @@ model.fit()
 |-------------|-----------------------------------------------------------------------------------------------|
 | `data`      | One row per individual.                                                                        |
 | `response`  | One response column, or a list of them (see [Several responses](#several-responses)).          |
+| `categorical` | A response, or a list of responses, analyzed as [binomial or ordinal](https://ai-for-genome-interpretation-lab.github.io/pyreml/ordinal.html), encoded as consecutive integers starting from `0` or `1`. Defaults to `None`. |
 | `fixed`     | A [patsy](https://pypi.org/project/patsy/) formula for $X$. Defaults to the intercept `"1"`.  |
 | `embedding` | The networks, as a dictionary of named [`Embedding`](#embeddings).                             |
 | `random`    | The random effects, a list of [`RandomNN`](#neural-random-effects) and [pyreml]{.pyreml} [`Random`](#other-random-effects) terms. |
@@ -174,3 +175,6 @@ Each `RandomNN` term exposes:
 | `.plot(plan=(0, 1), group_by=None, response=None)` | Individual projections on the principal plan `plan`, colored by `group_by`, a qualitative column of `data`. Defaults to the term's `group`, monochrome without it. `response` selects the weighted embeddings, the first response by default. |
 
 The `Random` and `Residual` terms expose their [pyreml]{.pyreml} accessors.
+
+When categorical responses are specified, the results on the latent scale are read from `model.latent`, as in [pyreml]{.pyreml} (see [model outputs](https://ai-for-genome-interpretation-lab.github.io/pyreml/building_models.html#model-outputs)): `model.random` is the reference for the Gaussian responses, `model.latent.random` for the categorical ones, with the same `RandomNN` accessors.
+With the Laplace approximation, they are the same objects; with the DL conversion, `model.random` keeps the naive Gaussian results (see [Polish](training.qmd#polish)).

@@ -19,6 +19,7 @@ model.fit(
     patience   = 50,
     verbose    = True,
     full_REML  = True,
+    laplace    = True,
     lr_beta    = 1e-3,
     lr_var     = 1e-3,
     scheduler  = None,
@@ -33,6 +34,7 @@ model.fit(
 | `patience`   | Epochs without improvement of the validation score before stopping. Defaults to 50, `None` never stops. |
 | `verbose`    | Prints the loss and the score at each epoch.                                                   |
 | `full_REML`  | Runs the [pyreml]{.pyreml} [initialization](#initialization) and the REML of the [polish](#polish). Defaults to `True`; `False` skips both, for datasets too large for them. |
+| `laplace`    | With categorical responses, polish by the Laplace approximation, else by the DL conversion (see [Polish](#polish)). Defaults to `True`, which requires `full_REML = True`. |
 | `lr_beta`    | Learning rate of $\beta$. Defaults to 1e-3.                                                    |
 | `lr_var`     | Learning rate of the variances. Defaults to 1e-3.                                              |
 | `scheduler`  | Factory of the learning-rate scheduler of $\beta$ and the variances. Defaults to `None`: constant learning rates (see [Optimizers and schedulers](#optimizers-and-schedulers)). |
@@ -190,6 +192,8 @@ The model is then a linear mixed model with a known random design, refitted by [
 Both run in double, as the whole mixed model.
 
 With `full_REML = False`, the REML is skipped: HMME runs on the variances at the end of training.
+
+With [categorical responses](https://ai-for-genome-interpretation-lab.github.io/pyreml/ordinal.html), declared by the `categorical` argument of `MixedModelNN`, the networks are trained on the Gaussian REML, and the polish follows [pyreml]{.pyreml}: the [Laplace](https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#laplace) approximation (`laplace = True`, which requires `full_REML = True`) or the [DL](https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#dl) conversion (`laplace = False`). As in [pyreml]{.pyreml}, `model.latent` holds the results on the latent scale.
 
 ## Monitoring
 
