@@ -269,18 +269,22 @@ window.Quarto = {
 <td>One response column, or a list of them (see <a href="#several-responses">Several responses</a>).</td>
 </tr>
 <tr class="odd">
+<td><code>categorical</code></td>
+<td>A response, or a list of responses, analyzed as <a href="https://ai-for-genome-interpretation-lab.github.io/pyreml/ordinal.html">binomial or ordinal</a>, encoded as consecutive integers starting from <code>0</code> or <code>1</code>. Defaults to <code>None</code>.</td>
+</tr>
+<tr class="even">
 <td><code>fixed</code></td>
 <td>A <a href="https://pypi.org/project/patsy/">patsy</a> formula for <span class="math inline">\(X\)</span>. Defaults to the intercept <code>"1"</code>.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>embedding</code></td>
 <td>The networks, as a dictionary of named <a href="#embeddings"><code>Embedding</code></a>.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>random</code></td>
 <td>The random effects, a list of <a href="#neural-random-effects"><code>RandomNN</code></a> and <span class="pyreml">pyreml</span> <a href="#other-random-effects"><code>Random</code></a> terms.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>residual</code></td>
 <td>The residual, a <span class="pyreml">pyreml</span> <a href="#residual"><code>Residual</code></a>. Defaults to <code>Residual()</code>: <span class="math inline">\(\sigma^2_R I\)</span>.</td>
 </tr>
@@ -494,6 +498,7 @@ window.Quarto = {
 </tbody>
 </table>
 <p>The <code>Random</code> and <code>Residual</code> terms expose their <span class="pyreml">pyreml</span> accessors.</p>
+<p>When categorical responses are specified, the results on the latent scale are read from <code>model.latent</code>, as in <span class="pyreml">pyreml</span> (see <a href="https://ai-for-genome-interpretation-lab.github.io/pyreml/building_models.html#model-outputs">model outputs</a>): <code>model.random</code> is the reference for the Gaussian responses, <code>model.latent.random</code> for the categorical ones, with the same <code>RandomNN</code> accessors. With the Laplace approximation, they are the same objects; with the DL conversion, <code>model.random</code> keeps the naive Gaussian results (see <a href="./training.html#polish">Polish</a>).</p>
 
 
 </section>

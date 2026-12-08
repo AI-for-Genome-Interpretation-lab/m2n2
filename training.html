@@ -276,10 +276,11 @@ window.Quarto = {
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    patience   <span class="op">=</span> <span class="dv">50</span>,</span>
 <span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    verbose    <span class="op">=</span> <span class="va">True</span>,</span>
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    full_REML  <span class="op">=</span> <span class="va">True</span>,</span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    lr_beta    <span class="op">=</span> <span class="fl">1e-3</span>,</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    lr_var     <span class="op">=</span> <span class="fl">1e-3</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    scheduler  <span class="op">=</span> <span class="va">None</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    laplace    <span class="op">=</span> <span class="va">True</span>,</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    lr_beta    <span class="op">=</span> <span class="fl">1e-3</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    lr_var     <span class="op">=</span> <span class="fl">1e-3</span>,</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    scheduler  <span class="op">=</span> <span class="va">None</span>,</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top table">
 <thead>
 <tr class="header">
@@ -313,14 +314,18 @@ window.Quarto = {
 <td>Runs the <span class="pyreml">pyreml</span> <a href="#initialization">initialization</a> and the REML of the <a href="#polish">polish</a>. Defaults to <code>True</code>; <code>False</code> skips both, for datasets too large for them.</td>
 </tr>
 <tr class="odd">
+<td><code>laplace</code></td>
+<td>With categorical responses, polish by the Laplace approximation, else by the DL conversion (see <a href="#polish">Polish</a>). Defaults to <code>True</code>, which requires <code>full_REML = True</code>.</td>
+</tr>
+<tr class="even">
 <td><code>lr_beta</code></td>
 <td>Learning rate of <span class="math inline">\(\beta\)</span>. Defaults to 1e-3.</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>lr_var</code></td>
 <td>Learning rate of the variances. Defaults to 1e-3.</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>scheduler</code></td>
 <td>Factory of the learning-rate scheduler of <span class="math inline">\(\beta\)</span> and the variances. Defaults to <code>None</code>: constant learning rates (see <a href="#optimizers-and-schedulers">Optimizers and schedulers</a>).</td>
 </tr>
@@ -500,6 +505,7 @@ V_t = Z_t G Z_t^\top + R_t,
 </ul>
 <p>Both run in double, as the whole mixed model.</p>
 <p>With <code>full_REML = False</code>, the REML is skipped: HMME runs on the variances at the end of training.</p>
+<p>With <a href="https://ai-for-genome-interpretation-lab.github.io/pyreml/ordinal.html">categorical responses</a>, declared by the <code>categorical</code> argument of <code>MixedModelNN</code>, the networks are trained on the Gaussian REML, and the polish follows <span class="pyreml">pyreml</span>: the <a href="https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#laplace">Laplace</a> approximation (<code>laplace = True</code>, which requires <code>full_REML = True</code>) or the <a href="https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#dl">DL</a> conversion (<code>laplace = False</code>). As in <span class="pyreml">pyreml</span>, <code>model.latent</code> holds the results on the latent scale.</p>
 </section>
 <section id="monitoring" class="level2">
 <h2 class="anchored" data-anchor-id="monitoring">Monitoring</h2>
