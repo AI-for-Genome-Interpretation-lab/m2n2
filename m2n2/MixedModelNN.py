@@ -94,6 +94,7 @@ class MixedModelNN(MixedModel):
             varmeth     = varmeth,
             varmeth_inv = varmeth_inv,
             device      = str(device),
+            profilage   = False,  # beta is trained by Adam on the minibatches, with the networks
         )
 
         self.response = responses
