@@ -106,6 +106,7 @@ The minibatch losses therefore do not add up to the full REML: minibatch descent
 
 The loss is computed by [pyreml]{.pyreml}, on the [SMW](https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#smw) path when the total number of columns of $Z = [Z_1 \mid Z_2 \mid \dots]$ is below $n_B$, on $V_B$ directly otherwise.
 The gradient flows by autograd through the variances, $\beta$ and the networks.
+Unlike in [pyreml]{.pyreml}, $\beta$ is not [profiled out](https://ai-for-genome-interpretation-lab.github.io/pyreml/training.html#reml-loss) but trained as a parameter, its estimate on a minibatch being only a noisy estimate of the full one.
 Each network is stepped by the optimizer of its `Embedding`, AdamW [@loshchilov_decoupled_2019] by default, and $\beta$ and the variances by Adam [@kingma_adam_2017], at the learning rates `lr_beta` and `lr_var` (see [Optimizers and schedulers](#optimizers-and-schedulers)).
 A network shared by several terms is embedded once per minibatch: its gradient gathers the contributions of all of them, and its optimizer steps once.
 
