@@ -14,7 +14,7 @@ from meiosim.Population import MISSING
 from m2n2 import MixedModelNN, Embedding, RandomNN, ToyNN
 from pyreml import Residual
 
-pop = Arabidopsis(n_SNPs=0, seed=42)
+pop = Arabidopsis(n_SNPs=0)
 
 missing = pop.genotypes == MISSING
 Z = pop.genotypes.astype(np.float32) - 1.0
@@ -59,7 +59,7 @@ def save_cloud(coords, inertia, name):
 import seaborn as sns
 from pyreml import A_genomic
 
-K = A_genomic(z.numpy().astype(np.float64) - 1)  # dosages recoded to -1 / 0 / 1
+K = A_genomic(z.numpy().astype(np.float64) - 1).numpy()  # dosages recoded to -1 / 0 / 1
 
 order = data["country"].argsort(kind="stable").to_numpy()  # accessions grouped by country
 fig, ax = plt.subplots(figsize=(3, 2.5))
@@ -90,7 +90,7 @@ class Network(nn.Module):
     def forward(self, rows=None):
         return self.nn.embed(self.z if rows is None else self.z[rows])
 
-torch.manual_seed(42)
+torch.manual_seed(1)
 network = Network(z) # /!\ z and data must be perfectly aligned
 
 model = MixedModelNN(
